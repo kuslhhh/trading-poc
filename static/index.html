@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vtrender Broker Integration POC</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d1117;
+      --panel: #111827;
+      --panel-2: #0f172a;
+      --border: #1f2937;
+      --text: #d1fae5;
+      --muted: #94a3b8;
+      --accent: #00ff88;
+      --accent-soft: rgba(0, 255, 136, 0.12);
+      --danger: #fb7185;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      background:
+        radial-gradient(circle at top left, rgba(0, 255, 136, 0.12), transparent 34%),
+        radial-gradient(circle at top right, rgba(59, 130, 246, 0.10), transparent 28%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 22px 22px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      background:
+        linear-gradient(180deg, rgba(17, 24, 39, 0.92), rgba(15, 23, 42, 0.88));
+      backdrop-filter: blur(10px);
+      border-radius: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.6vw, 2.15rem);
+      color: #ecfdf5;
+      letter-spacing: 0.02em;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    .auth-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .auth-pill strong {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      grid-column: span 12;
+      border: 1px solid rgba(148, 163, 184, 0.10);
+      background:
+        linear-gradient(180deg, rgba(17, 24, 39, 0.96), rgba(15, 23, 42, 0.96));
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.20);
+    }
+
+    @media (min-width: 900px) {
+      .card.half { grid-column: span 6; }
+      .card.full { grid-column: span 12; }
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.02rem;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      margin: 10px 0 6px;
+      font-size: 0.9rem;
+    }
+
+    input, select, button {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: #0b1220;
+      color: var(--text);
+      padding: 12px 13px;
+      font: inherit;
+    }
+
+    input:focus, select:focus {
+      outline: 1px solid var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.08);
+    }
+
+    button, .link-btn {
+      cursor: pointer;
+      background: linear-gradient(180deg, rgba(0, 255, 136, 0.18), rgba(0, 255, 136, 0.06));
+      color: #d1fae5;
+      border: 1px solid rgba(0, 255, 136, 0.35);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    button:hover, .link-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 12px;
+    }
+
+    .col-4 { grid-column: span 12; }
+    .col-6 { grid-column: span 12; }
+    .col-3 { grid-column: span 12; }
+    @media (min-width: 760px) {
+      .col-4 { grid-column: span 4; }
+      .col-6 { grid-column: span 6; }
+      .col-3 { grid-column: span 3; }
+    }
+
+    .inline {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .inline > * { flex: 1 1 auto; }
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      min-height: 44px;
+      padding: 11px 12px;
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .hero-copy {
+      color: var(--muted);
+      max-width: 68ch;
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 255, 136, 0.22);
+      background: rgba(0, 255, 136, 0.06);
+      color: #b9f7d1;
+      font-size: 0.82rem;
+      letter-spacing: 0.02em;
+    }
+
+    pre {
+      margin: 14px 0 0;
+      padding: 16px;
+      min-height: 180px;
+      max-height: 360px;
+      overflow: auto;
+      background: #05080f;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 14px;
+      color: #a7f3d0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.5;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 700px;
+      background: #08111d;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      text-align: left;
+      font-size: 0.92rem;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #0b1220;
+      color: #86efac;
+      z-index: 1;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .error {
+      color: var(--danger);
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 760px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .inline {
+        width: 100%;
+      }
+
+      .inline > * {
+        width: 100%;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .row {
+        gap: 10px;
+      }
+
+      .row > div {
+        grid-column: span 12 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="hero">
+        <h1>Vtrender Broker Integration POC</h1>
+        <div class="status" id="status">Broker POC running locally.</div>
+        <p class="hero-copy">
+          Connect to FYERS, stream live ticks, inspect historical candles, and place simple orders from one clean dashboard.
+        </p>
+        <div class="badge-row">
+          <span class="badge">FastAPI</span>
+          <span class="badge">FYERS v3</span>
+          <span class="badge">Live WS</span>
+          <span class="badge">Orders</span>
+        </div>
+      </div>
+      <div class="inline" style="max-width: 260px;">
+        <a class="link-btn" href="/auth/fyers">Login with Fyers</a>
+        <button id="refreshTokenBtn" type="button">Refresh Token</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card half">
+        <h2>Auth</h2>
+        <p class="muted">Start the Fyers OAuth flow, then return here with an active access token stored on the backend.</p>
+        <div class="inline">
+          <a class="link-btn" href="/auth/fyers">Login with Fyers</a>
+          <button id="refreshTokenBtnAuth" type="button">Refresh Token</button>
+        </div>
+        <div class="auth-pill" style="margin-top: 12px;">
+          Logged in as <strong id="profileName">Guest</strong>
+        </div>
+      </section>
+
+      <section class="card half">
+        <h2>Live Ticks</h2>
+        <label for="symbolPreset">Preset symbol</label>
+        <select id="symbolPreset">
+          <option value="NSE:NIFTY50-INDEX" selected>NSE:NIFTY50-INDEX</option>
+          <option value="NSE:SBIN-EQ">NSE:SBIN-EQ</option>
+          <option value="NSE:RELIANCE-EQ">NSE:RELIANCE-EQ</option>
+          <option value="NSE:BANKNIFTY-INDEX">NSE:BANKNIFTY-INDEX</option>
+          <option value="NSE:FINNIFTY-INDEX">NSE:FINNIFTY-INDEX</option>
+        </select>
+        <label for="symbols">Symbols, comma separated</label>
+        <input id="symbols" value="NSE:NIFTY50-INDEX" placeholder="NSE:NIFTY50-INDEX,NSE:SBIN-EQ" />
+        <div class="inline" style="margin-top: 12px;">
+          <button id="connectBtn">Connect</button>
+          <button id="disconnectBtn" type="button">Disconnect</button>
+        </div>
+        <pre id="output">Waiting for ticks...</pre>
+      </section>
+
+      <section class="card half">
+        <h2>Orders</h2>
+        <div class="row">
+          <div class="col-6">
+            <label for="orderSymbol">Symbol</label>
+            <input id="orderSymbol" value="NSE:SBIN-EQ" />
+          </div>
+          <div class="col-3">
+            <label for="orderQty">Qty</label>
+            <input id="orderQty" type="number" min="1" value="1" />
+          </div>
+          <div class="col-3">
+            <label for="orderType">Order Type</label>
+            <select id="orderType">
+              <option value="MARKET" selected>MARKET</option>
+              <option value="LIMIT">LIMIT</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label for="orderPrice">Price</label>
+            <input id="orderPrice" type="number" step="0.05" placeholder="Optional for LIMIT" />
+          </div>
+          <div class="col-3" style="align-self: end;">
+            <button id="buyBtn" type="button">Buy</button>
+          </div>
+          <div class="col-3" style="align-self: end;">
+            <button id="sellBtn" type="button">Sell</button>
+          </div>
+        </div>
+        <div class="error" id="orderError"></div>
+        <pre id="orderOutput">Order response will appear here.</pre>
+      </section>
+
+      <section class="card full">
+        <h2>Historical Data</h2>
+        <div class="row">
+          <div class="col-6">
+            <label for="historySymbol">Symbol</label>
+            <input id="historySymbol" value="NSE:NIFTY50-INDEX" />
+          </div>
+          <div class="col-3">
+            <label for="resolution">Resolution</label>
+            <select id="resolution">
+              <option value="1">1</option>
+              <option value="5">5</option>
+              <option value="15">15</option>
+              <option value="60">60</option>
+              <option value="1D" selected>1D</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label for="fromDate">From</label>
+            <input id="fromDate" type="date" />
+          </div>
+          <div class="col-3">
+            <label for="toDate">To</label>
+            <input id="toDate" type="date" />
+          </div>
+          <div class="col-3" style="align-self: end;">
+            <button id="fetchHistoryBtn">Fetch</button>
+          </div>
+        </div>
+        <div id="historyError" class="error"></div>
+        <div class="table-wrap">
+          <table id="historyTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Open</th>
+                <th>High</th>
+                <th>Low</th>
+                <th>Close</th>
+                <th>Volume</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const output = document.getElementById('output');
+    const orderOutput = document.getElementById('orderOutput');
+    const orderError = document.getElementById('orderError');
+    const status = document.getElementById('status');
+    const historyTableBody = document.querySelector('#historyTable tbody');
+    const historyError = document.getElementById('historyError');
+    const profileName = document.getElementById('profileName');
+    const symbolPreset = document.getElementById('symbolPreset');
+    const symbolsInput = document.getElementById('symbols');
+    const refreshTokenBtn = document.getElementById('refreshTokenBtn');
+    const refreshTokenBtnAuth = document.getElementById('refreshTokenBtnAuth');
+    let socket = null;
+    let lines = [];
+
+    const today = new Date();
+    const lastWeek = new Date();
+    lastWeek.setDate(today.getDate() - 7);
+    document.getElementById('fromDate').value = lastWeek.toISOString().slice(0, 10);
+    document.getElementById('toDate').value = today.toISOString().slice(0, 10);
+    symbolsInput.value = symbolPreset.value;
+
+    symbolPreset.addEventListener('change', () => {
+      symbolsInput.value = symbolPreset.value;
+    });
+
+    async function loadAuthStatus() {
+      try {
+        const response = await fetch('/auth/status');
+        const data = await response.json();
+        if (data.display_name) {
+          profileName.textContent = data.display_name;
+          setStatus(`Logged in as ${data.display_name}`);
+        } else if (data.authenticated) {
+          profileName.textContent = 'Authenticated';
+          setStatus('Authenticated.');
+        } else {
+          profileName.textContent = 'Guest';
+          setStatus('Not logged in.');
+        }
+      } catch (err) {
+        profileName.textContent = 'Guest';
+      }
+    }
+
+    function appendLine(text) {
+      lines.push(text);
+      if (lines.length > 50) {
+        lines = lines.slice(lines.length - 50);
+      }
+      output.textContent = lines.join('\n');
+      output.scrollTop = output.scrollHeight;
+    }
+
+    function setStatus(message) {
+      status.textContent = message;
+    }
+
+    async function refreshToken() {
+      orderError.textContent = '';
+      try {
+        const response = await fetch('/auth/refresh', { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || 'Token refresh failed');
+        }
+        setStatus(data.message || 'Access token refreshed.');
+        await loadAuthStatus();
+      } catch (err) {
+        setStatus(err.message || String(err));
+      }
+    }
+
+    function disconnectSocket() {
+      if (socket) {
+        socket.close();
+        socket = null;
+      }
+      setStatus('Disconnected.');
+    }
+
+    document.getElementById('disconnectBtn').addEventListener('click', disconnectSocket);
+    refreshTokenBtn.addEventListener('click', refreshToken);
+    refreshTokenBtnAuth.addEventListener('click', refreshToken);
+
+    document.getElementById('connectBtn').addEventListener('click', () => {
+      disconnectSocket();
+      const symbols = symbolsInput.value.trim();
+      if (!symbols) {
+        setStatus('Enter at least one symbol.');
+        return;
+      }
+
+      const wsScheme = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      socket = new WebSocket(`${wsScheme}//${window.location.host}/ws/ticks?symbols=${encodeURIComponent(symbols)}`);
+      setStatus('Connecting to live ticks...');
+
+      socket.onopen = () => setStatus('Live tick stream connected.');
+      socket.onclose = () => setStatus('Live tick stream closed.');
+      socket.onerror = () => setStatus('WebSocket error.');
+      socket.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          appendLine(JSON.stringify(payload));
+        } catch (err) {
+          appendLine(String(event.data));
+        }
+      };
+    });
+
+    async function submitOrder(side) {
+      orderError.textContent = '';
+      orderOutput.textContent = '';
+      const payload = {
+        symbol: document.getElementById('orderSymbol').value.trim(),
+        qty: Number(document.getElementById('orderQty').value),
+        order_type: document.getElementById('orderType').value,
+        price: document.getElementById('orderPrice').value ? Number(document.getElementById('orderPrice').value) : null,
+      };
+
+      if (!payload.symbol) {
+        orderError.textContent = 'Symbol is required.';
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/order/${side}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || 'Order failed');
+        }
+        orderOutput.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        orderError.textContent = err.message || String(err);
+      }
+    }
+
+    document.getElementById('buyBtn').addEventListener('click', () => submitOrder('buy'));
+    document.getElementById('sellBtn').addEventListener('click', () => submitOrder('sell'));
+
+    document.getElementById('fetchHistoryBtn').addEventListener('click', async () => {
+      historyError.textContent = '';
+      historyTableBody.innerHTML = '';
+
+      const symbol = document.getElementById('historySymbol').value.trim();
+      const resolution = document.getElementById('resolution').value;
+      const fromDate = document.getElementById('fromDate').value;
+      const toDate = document.getElementById('toDate').value;
+
+      const params = new URLSearchParams({
+        symbol,
+        resolution,
+        from: fromDate,
+        to: toDate,
+      });
+
+      try {
+        const response = await fetch(`/api/history?${params.toString()}`);
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || 'History request failed');
+        }
+
+        for (const candle of data) {
+          const row = document.createElement('tr');
+          const dateValue = candle.t ? new Date(candle.t * 1000) : null;
+          row.innerHTML = `
+            <td>${dateValue ? dateValue.toLocaleString() : ''}</td>
+            <td>${candle.o ?? ''}</td>
+            <td>${candle.h ?? ''}</td>
+            <td>${candle.l ?? ''}</td>
+            <td>${candle.c ?? ''}</td>
+            <td>${candle.v ?? ''}</td>
+          `;
+          historyTableBody.appendChild(row);
+        }
+      } catch (err) {
+        historyError.textContent = err.message || String(err);
+      }
+    });
+
+    loadAuthStatus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+fastapi
+uvicorn[standard]
+fyers-apiv3
+python-dotenv
+httpx
